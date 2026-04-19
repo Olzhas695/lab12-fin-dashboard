@@ -1,0 +1,1517 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ProjectHub — Управление проектами</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#0d1117;--bg2:#161b27;--bg3:#1e2535;--bg4:#252d40;--bg5:#2e3850;
+  --border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.14);
+  --text:#e8edf5;--text2:#8892a4;--text3:#4e5a70;
+  --accent:#3b82f6;--accent2:#60a5fa;--accent-bg:rgba(59,130,246,0.1);
+  --green:#22c55e;--green-bg:rgba(34,197,94,0.1);
+  --yellow:#f59e0b;--yellow-bg:rgba(245,158,11,0.1);
+  --red:#ef4444;--red-bg:rgba(239,68,68,0.1);
+  --purple:#a78bfa;--teal:#2dd4bf;--pink:#f472b6;
+  --font:'Manrope',sans-serif;--mono:'JetBrains Mono',monospace;
+  --r:10px;--r2:14px;--r3:20px;
+  --sidebar:220px;--base:14px;
+}
+body.hc{
+  --bg:#000;--bg2:#090909;--bg3:#111;--bg4:#181818;--bg5:#202020;
+  --border:#ffdd00;--border2:#ffdd00;
+  --text:#ffdd00;--text2:#ffdd00;--text3:#bb9900;
+  --accent:#ffdd00;--accent2:#ffdd00;--accent-bg:rgba(255,221,0,0.1);
+  --green:#00ff00;--green-bg:rgba(0,255,0,0.1);
+  --yellow:#ffdd00;--yellow-bg:rgba(255,221,0,0.1);
+  --red:#ff4444;--red-bg:rgba(255,68,68,0.1);
+  --purple:#ffdd00;--teal:#00ffff;--pink:#ff88cc;
+  --base:21px;
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:var(--font);font-size:var(--base);background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column;transition:background .3s,color .3s,font-size .3s}
+
+/* ── LAYOUT ── */
+.app{display:flex;min-height:100vh}
+.sidebar{width:var(--sidebar);background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;position:fixed;top:0;left:0;height:100vh;overflow-y:auto;z-index:100;transition:transform .3s}
+.hc .sidebar{border-right:2px solid var(--border)}
+.main{margin-left:var(--sidebar);flex:1;display:flex;flex-direction:column;min-height:100vh}
+
+/* ── SIDEBAR ── */
+.logo{padding:18px 18px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;cursor:pointer}
+.hc .logo{border-bottom:2px solid var(--border)}
+.logo-icon{width:34px;height:34px;background:var(--accent);border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:.85em;font-weight:800;color:#fff;flex-shrink:0;transition:.2s}
+.hc .logo-icon{color:#000}
+.logo-text{font-size:1.05em;font-weight:800;letter-spacing:-.02em}
+.logo-ver{font-size:.68em;color:var(--text3);margin-top:1px}
+.hc .logo-ver{color:var(--text2)}
+
+.nav{padding:10px 0;flex:1}
+.nav-sec{font-size:.62em;text-transform:uppercase;letter-spacing:.1em;color:var(--text3);padding:10px 18px 4px;font-weight:700}
+.hc .nav-sec{color:var(--text2);font-size:.85em}
+.nav-item{display:flex;align-items:center;gap:9px;padding:9px 18px;color:var(--text2);cursor:pointer;font-size:.86em;font-weight:500;border-left:3px solid transparent;transition:.15s;position:relative;text-decoration:none;user-select:none}
+.nav-item:hover{color:var(--text);background:var(--accent-bg);border-left-color:var(--accent)}
+.nav-item.active{color:var(--text);background:var(--accent-bg);border-left-color:var(--accent);font-weight:700}
+.hc .nav-item:hover,.hc .nav-item.active{background:#ffdd00;color:#000;border-left-color:#ffdd00}
+.nav-icon{font-size:.95em;width:18px;text-align:center;flex-shrink:0}
+.nbadge{margin-left:auto;background:var(--red);color:#fff;border-radius:20px;font-size:.7em;padding:1px 7px;font-weight:700}
+.hc .nbadge{border:1px solid #ff4444}
+
+.sb-bottom{border-top:1px solid var(--border);padding:14px 18px}
+.hc .sb-bottom{border-top:2px solid var(--border)}
+.user-row{display:flex;align-items:center;gap:10px;cursor:pointer;border-radius:var(--r);padding:6px 8px;margin:-6px -8px;transition:.15s}
+.user-row:hover{background:var(--bg3)}
+.hc .user-row:hover{background:#ffdd00}
+.hc .user-row:hover .uname,.hc .user-row:hover .urole{color:#000}
+.avatar{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.82em;font-weight:800;color:#fff;flex-shrink:0;font-family:var(--mono)}
+.uname{font-size:.85em;font-weight:700;transition:.15s}
+.urole{font-size:.7em;color:var(--text3);margin-top:1px;transition:.15s}
+.hc .urole{color:var(--text2)}
+
+/* ── TOPBAR ── */
+.topbar{background:var(--bg2);border-bottom:1px solid var(--border);padding:11px 24px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;position:sticky;top:0;z-index:50}
+.hc .topbar{border-bottom:2px solid var(--border)}
+.pg-title{font-size:1.1em;font-weight:800;letter-spacing:-.02em}
+.breadcrumb{font-size:.72em;color:var(--text3);margin-top:2px}
+.hc .breadcrumb{color:var(--text2)}
+.topbar-r{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+
+.deaf-badge{display:none;align-items:center;gap:5px;background:var(--red-bg);border:1px solid rgba(239,68,68,.35);border-radius:8px;padding:5px 10px;font-size:.74em;color:var(--red);font-weight:700}
+body.deaf .deaf-badge{display:flex}
+.hc .deaf-badge{border-color:#ff4444;font-size:1em}
+
+.mode-sw{display:flex;gap:3px;background:var(--bg3);border-radius:10px;padding:4px;border:1px solid var(--border)}
+.hc .mode-sw{border-color:var(--border)}
+.mbtn{padding:5px 9px;border-radius:7px;border:none;background:transparent;color:var(--text2);cursor:pointer;font-size:.72em;font-family:var(--font);font-weight:700;transition:.15s;white-space:nowrap}
+.mbtn.active{background:var(--accent);color:#fff}
+.hc .mbtn{color:#ffdd00;font-size:.95em}
+.hc .mbtn.active{background:#ffdd00;color:#000}
+
+.icon-btn{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:7px 9px;cursor:pointer;color:var(--text2);font-size:.9em;transition:.15s;position:relative}
+.icon-btn:hover{color:var(--text);border-color:var(--border2)}
+.hc .icon-btn{border-color:#ffdd00;color:#ffdd00}
+.notif-dot{position:absolute;top:5px;right:5px;width:6px;height:6px;background:var(--red);border-radius:50%;border:2px solid var(--bg2)}
+
+/* ── PAGES ── */
+.page{display:none;flex:1;flex-direction:column}
+.page.active{display:flex}
+.content{flex:1;padding:20px 24px;overflow-y:auto}
+
+/* ── CARDS / METRICS ── */
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px;margin-bottom:18px}
+.mc{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r2);padding:16px;cursor:default;transition:.2s}
+.mc:hover{border-color:var(--border2);transform:translateY(-1px)}
+.hc .mc{border:2px solid #ffdd00;border-radius:4px}
+.hc .mc:hover{transform:none;background:#111}
+.mc-icon{font-size:1.1em;margin-bottom:10px}
+.mc-lbl{font-size:.7em;color:var(--text2);font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-bottom:5px}
+.hc .mc-lbl{color:#ffdd00;font-size:.95em}
+.mc-val{font-size:1.75em;font-weight:800;line-height:1;margin-bottom:7px;font-family:var(--mono);letter-spacing:-.02em}
+.mc-delta{font-size:.72em;font-weight:600}
+.up{color:var(--green)}.down{color:var(--red)}.neutral{color:var(--text2)}
+
+/* ── WIDGET ── */
+.widgets{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px}
+.wfull{grid-column:1/-1}
+.w{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r2);padding:18px}
+.hc .w{border:2px solid #ffdd00;border-radius:4px}
+.wh{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;gap:8px}
+.wt{font-size:.92em;font-weight:800}
+.wbadge{font-size:.68em;padding:3px 9px;border-radius:6px;font-weight:700;background:var(--accent-bg);color:var(--accent2)}
+.hc .wbadge{background:#ffdd00;color:#000}
+
+/* ── GANTT ── */
+.gt{width:100%;border-collapse:collapse;min-width:540px}
+.gt th{font-size:.68em;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:.05em;padding:5px 8px;border-bottom:1px solid var(--border);white-space:nowrap}
+.hc .gt th{color:#ffdd00;border-bottom:2px solid #ffdd00;font-size:.95em}
+.gt td{padding:7px 8px;border-bottom:1px solid var(--border);font-size:.82em;vertical-align:middle}
+.hc .gt td{border-bottom:1px solid rgba(255,221,0,.25);font-size:1em;padding:10px 8px}
+.gname{font-weight:700;min-width:120px}
+.gown{color:var(--text2);font-size:.88em}
+.hc .gown{color:#ffdd00}
+.gsb{display:inline-block;padding:2px 8px;border-radius:6px;font-size:.78em;font-weight:800;white-space:nowrap}
+.sd{background:rgba(34,197,94,.15);color:var(--green)}
+.sa{background:rgba(59,130,246,.15);color:var(--accent2)}
+.sr{background:rgba(245,158,11,.15);color:var(--yellow)}
+.sb{background:rgba(239,68,68,.15);color:var(--red)}
+.hc .sd{background:#002200;color:#00ff00;border:1px solid #00ff00}
+.hc .sa{background:#001133;color:#ffdd00;border:1px solid #ffdd00}
+.hc .sr{background:#332200;color:#ffaa00;border:1px solid #ffaa00}
+.hc .sb{background:#330000;color:#ff4444;border:1px solid #ff4444}
+.gtrack{background:var(--bg4);border-radius:4px;height:10px;position:relative;overflow:hidden;min-width:140px}
+.hc .gtrack{height:18px;border:1px solid #555;background:#1a1a1a;border-radius:2px}
+.gbar{height:100%;border-radius:4px;position:absolute;left:0;top:0;transition:width .8s ease}
+.hc .gbar{border-radius:2px}
+.bdn{background:var(--green)}
+.bac{background:linear-gradient(90deg,var(--accent),var(--accent2))}
+.brk{background:var(--yellow)}
+.bbl{background:var(--red);animation:pb 1.5s infinite}
+.hc .bdn{background:#00ff00}.hc .bac{background:#ffdd00}.hc .brk{background:#ffaa00}.hc .bbl{background:#ff4444}
+@keyframes pb{0%,100%{opacity:1}50%{opacity:.5}}
+.gpct{font-size:.76em;color:var(--text2);font-family:var(--mono);min-width:34px;text-align:right}
+.hc .gpct{color:#ffdd00;font-size:1em}
+
+/* ── RISK ITEMS ── */
+.rlist{display:flex;flex-direction:column;gap:8px}
+.ri{display:flex;align-items:flex-start;gap:10px;padding:12px 14px;background:var(--bg4);border-radius:var(--r);border:1px solid var(--border);position:relative;overflow:hidden;transition:.2s}
+.ri:hover{border-color:var(--border2)}
+.hc .ri{border:2px solid #ffdd00;border-radius:2px;background:#111}
+.ri::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px}
+.ri.lc::before{background:var(--red)}.ri.lh::before{background:var(--yellow)}.ri.lm::before{background:var(--accent)}.ri.ll::before{background:var(--green)}
+.rsev{font-size:.7em;font-weight:800;padding:3px 8px;border-radius:6px;white-space:nowrap;flex-shrink:0}
+.sc{background:var(--red-bg);color:var(--red)}.sh{background:var(--yellow-bg);color:var(--yellow)}.sm{background:var(--accent-bg);color:var(--accent2)}.sl{background:var(--green-bg);color:var(--green)}
+.hc .sc{background:#330000;color:#ff4444;border:1px solid #ff4444}
+.hc .sh{background:#332200;color:#ffaa00;border:1px solid #ffaa00}
+.hc .sm{background:#001133;color:#ffdd00;border:1px solid #ffdd00}
+.hc .sl{background:#002200;color:#00ff00;border:1px solid #00ff00}
+.rname{font-size:.85em;font-weight:700;margin-bottom:3px}
+.rdesc{font-size:.75em;color:var(--text2)}.hc .rdesc{color:#ffdd00}
+.rown{font-size:.7em;color:var(--text3);margin-top:4px}.hc .rown{color:#bb9900}
+
+/* ── TEAM ── */
+.team-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.tcard{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r2);padding:16px;text-align:center;cursor:pointer;transition:.2s}
+.tcard:hover{border-color:var(--border2);transform:translateY(-2px)}
+.hc .tcard{border:2px solid #ffdd00;border-radius:4px}
+.hc .tcard:hover{transform:none;background:#111}
+.tav{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.1em;font-weight:800;color:#fff;margin:0 auto 10px;font-family:var(--mono)}
+.hc .tav{border:3px solid #ffdd00}
+.tname{font-size:.9em;font-weight:700;margin-bottom:3px}
+.trole{font-size:.74em;color:var(--text2);margin-bottom:10px}
+.hc .trole{color:#ffdd00}
+.tstatus{display:inline-block;font-size:.68em;font-weight:700;padding:3px 9px;border-radius:20px}
+.ts-online{background:var(--green-bg);color:var(--green)}
+.ts-busy{background:var(--yellow-bg);color:var(--yellow)}
+.ts-away{background:var(--bg4);color:var(--text2)}
+.hc .ts-online{background:#002200;color:#00ff00;border:1px solid #00ff00}
+.hc .ts-busy{background:#332200;color:#ffaa00;border:1px solid #ffaa00}
+.hc .ts-away{background:#222;color:#888;border:1px solid #555}
+.tload{margin-top:10px}
+.tload-lbl{font-size:.68em;color:var(--text2);display:flex;justify-content:space-between;margin-bottom:4px}
+.hc .tload-lbl{color:#ffdd00}
+.tbar{height:5px;background:var(--bg4);border-radius:3px;overflow:hidden}
+.hc .tbar{height:10px;border:1px solid #555;background:#1a1a1a}
+.tfill{height:100%;border-radius:3px}
+
+/* ── BUTTONS ── */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:var(--r);border:1px solid var(--border2);background:var(--bg3);color:var(--text);cursor:pointer;font-size:.82em;font-family:var(--font);font-weight:600;transition:.15s}
+.btn:hover{background:var(--bg4);border-color:var(--accent);color:var(--accent2)}
+.btn-primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn-primary:hover{background:#2563eb;color:#fff}
+.btn-danger{background:linear-gradient(135deg,#ef4444,#dc2626);color:#fff;border-color:#ef4444;box-shadow:0 2px 8px rgba(239,68,68,.3)}
+.btn-danger:hover{box-shadow:0 4px 16px rgba(239,68,68,.4);transform:translateY(-1px)}
+.btn-sm{padding:5px 10px;font-size:.76em}
+.hc .btn{border:2px solid #ffdd00;color:#ffdd00;background:#000;font-size:1.05em}
+.hc .btn:hover{background:#ffdd00;color:#000}
+.hc .btn-primary{background:#ffdd00;color:#000;border-color:#ffdd00}
+.hc .btn-danger{background:#ff0000;border:3px solid #fff}
+
+/* ── FORMS ── */
+.form-group{margin-bottom:16px}
+.flbl{display:block;font-size:.78em;font-weight:700;color:var(--text2);margin-bottom:6px;text-transform:uppercase;letter-spacing:.04em}
+.hc .flbl{color:#ffdd00;font-size:1em}
+.finput,.fsel,.ftxt{width:100%;background:var(--bg4);border:1px solid var(--border2);color:var(--text);padding:9px 12px;border-radius:var(--r);font-size:.88em;font-family:var(--font);outline:none;transition:.15s}
+.finput:focus,.fsel:focus,.ftxt:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(59,130,246,.15)}
+.hc .finput,.hc .fsel,.hc .ftxt{border:2px solid #ffdd00;background:#000;color:#ffdd00;font-size:1.05em}
+.hc .finput:focus,.hc .fsel:focus,.hc .ftxt:focus{box-shadow:0 0 0 3px rgba(255,221,0,.2)}
+.ftxt{resize:vertical;min-height:80px}
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.frow3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+
+/* ── MODAL ── */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:1000;display:none;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(4px)}
+.modal-bg.open{display:flex}
+.modal{background:var(--bg2);border:1px solid var(--border2);border-radius:var(--r3);padding:24px;width:100%;max-width:520px;max-height:90vh;overflow-y:auto;animation:mopen .25s ease}
+.hc .modal{border:3px solid #ffdd00;border-radius:4px;background:#000}
+@keyframes mopen{from{transform:scale(.92);opacity:0}to{transform:scale(1);opacity:1}}
+.modal-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+.modal-title{font-size:1.1em;font-weight:800}
+.modal-close{background:none;border:none;color:var(--text2);cursor:pointer;font-size:1.2em;padding:4px 8px;border-radius:6px;transition:.15s}
+.modal-close:hover{color:var(--text);background:var(--bg3)}
+.hc .modal-close{color:#ffdd00}
+
+/* ── TABLE ── */
+.dt{width:100%;border-collapse:collapse;font-size:.82em}
+.hc .dt{font-size:1em}
+.dt th{background:var(--bg4);color:var(--text2);padding:9px 12px;text-align:left;font-weight:700;font-size:.85em;border:1px solid var(--border)}
+.hc .dt th{background:#ffdd00;color:#000;border:2px solid #ffdd00;font-size:1.05em;padding:12px}
+.dt td{padding:9px 12px;border:1px solid var(--border);color:var(--text)}
+.hc .dt td{border:2px solid rgba(255,221,0,.3);padding:12px;font-size:1.05em}
+.dt tr:hover td{background:var(--bg4)}
+.hc .dt tr:hover td{background:#111}
+
+/* ── CHART BARS ── */
+.cbar-row{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.cbar-lbl{font-size:.78em;color:var(--text2);min-width:120px;font-weight:500}
+.hc .cbar-lbl{color:#ffdd00;font-size:1em;min-width:160px}
+.cbar-track{flex:1;height:8px;background:var(--bg4);border-radius:4px;overflow:hidden}
+.hc .cbar-track{height:16px;background:#1a1a1a;border-radius:2px;border:1px solid #555}
+.cbar-fill{height:100%;border-radius:4px;transition:width 1s ease}
+.hc .cbar-fill{border-radius:1px}
+.cbar-val{font-size:.78em;font-family:var(--mono);color:var(--text2);min-width:60px;text-align:right}
+.hc .cbar-val{color:#ffdd00;font-size:1em}
+
+/* ── ALERT / NOTIF ── */
+.alert-bar{background:var(--red-bg);border:1px solid rgba(239,68,68,.3);border-radius:var(--r);padding:11px 14px;display:flex;align-items:center;gap:10px;margin-bottom:16px}
+.hc .alert-bar{border:3px solid #ff0000;background:#330000}
+.ab-text{font-size:.83em;font-weight:600;color:var(--red);flex:1}
+.hc .ab-text{color:#ff6666;font-size:1.05em}
+
+.notif-log{background:var(--bg4);border:1px solid var(--border);border-radius:var(--r);max-height:180px;overflow-y:auto}
+.hc .notif-log{border:2px solid #ffdd00}
+.ni{display:flex;align-items:flex-start;gap:9px;padding:8px 12px;border-bottom:1px solid var(--border);font-size:.78em}
+.hc .ni{font-size:1em;padding:11px;border-bottom:1px solid rgba(255,221,0,.2)}
+.ni:last-child{border-bottom:none}
+.ntype{font-weight:800;padding:2px 6px;border-radius:4px;white-space:nowrap;font-size:.82em}
+.nt-c{background:var(--red-bg);color:var(--red)}
+.nt-w{background:var(--yellow-bg);color:var(--yellow)}
+.nt-i{background:var(--accent-bg);color:var(--accent2)}
+.ntime{color:var(--text3);font-family:var(--mono);flex-shrink:0}
+.hc .ntime{color:#bb9900}
+.nmsg{color:var(--text);flex:1}
+
+/* ── TOASTS ── */
+.tc{position:fixed;top:16px;right:16px;z-index:9000;display:flex;flex-direction:column;gap:8px;pointer-events:none;max-width:320px}
+.toast{background:var(--bg3);border:1px solid var(--border2);border-left:4px solid var(--accent);border-radius:var(--r);padding:11px 14px;animation:tin .3s ease;pointer-events:all;box-shadow:0 6px 24px rgba(0,0,0,.5)}
+.hc .toast{background:#000;border:3px solid #ffdd00;border-left:5px solid #ffdd00;border-radius:2px;font-size:1.05em}
+@keyframes tin{from{transform:translateX(120%);opacity:0}to{transform:translateX(0);opacity:1}}
+.toast.te{border-left-color:var(--red)}.toast.tw{border-left-color:var(--yellow)}
+.hc .toast.te{border-left-color:#ff4444}.hc .toast.tw{border-left-color:#ffaa00}
+.ttl{font-weight:800;font-size:.85em;margin-bottom:2px}
+.tbody{color:var(--text2);font-size:.78em}
+.hc .tbody{color:#ffdd00}
+
+/* ── FLASH ── */
+.flash{position:fixed;inset:0;background:#ff4444;z-index:9900;display:none;pointer-events:none}
+.crisis{position:fixed;inset:0;background:rgba(0,0,0,.93);z-index:9950;display:none;align-items:center;justify-content:center;padding:20px}
+.crisis.open{display:flex}
+.cbox{background:#140000;border:4px solid #ff0000;border-radius:18px;padding:40px 56px;text-align:center;max-width:540px;animation:mopen .3s ease}
+.cico{font-size:3.5em;margin-bottom:14px;animation:cpulse .7s infinite}
+@keyframes cpulse{0%,100%{transform:scale(1)}50%{transform:scale(1.15)}}
+.ctitle{font-size:2em;font-weight:800;color:#ff4444;margin-bottom:8px}
+.csub{font-size:1em;color:#ff9999;margin-bottom:20px}
+.cinfo{font-size:.88em;color:#cc6666;background:rgba(255,0,0,.08);border-radius:8px;padding:12px 14px;text-align:left;line-height:1.7;margin-bottom:20px}
+.cclose{background:#ef4444;color:#fff;border:none;border-radius:10px;padding:11px 30px;font-size:1em;font-weight:800;cursor:pointer;font-family:var(--font)}
+
+/* ── SOUND NOTIF ── */
+.snotif{position:fixed;top:20px;right:20px;background:var(--bg3);border:1px solid rgba(239,68,68,.4);border-left:4px solid var(--red);border-radius:10px;padding:14px 18px;z-index:8000;max-width:300px;display:none;animation:tin .3s ease;box-shadow:0 8px 32px rgba(0,0,0,.5)}
+.snotif.open{display:block}
+.snt{font-size:.88em;font-weight:800;color:var(--red);margin-bottom:5px;display:flex;align-items:center;gap:6px}
+.snb{font-size:.78em;color:var(--text2)}
+
+/* ── PHASES ── */
+.phase-list{display:flex;flex-direction:column}
+.phi{display:flex;align-items:flex-start;gap:13px;padding:11px 0;border-bottom:1px solid var(--border)}
+.hc .phi{border-bottom:1px solid rgba(255,221,0,.3);padding:14px 0}
+.phi:last-child{border-bottom:none}
+.phstep{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.72em;font-weight:800;flex-shrink:0;margin-top:2px}
+.hc .phstep{width:34px;height:34px;border-radius:4px;font-size:1em}
+.phs-done{background:var(--green);color:#000}
+.phs-act{background:var(--accent);color:#fff}
+.phs-pend{background:var(--bg4);color:var(--text3);border:1px solid var(--border2)}
+.hc .phs-done{background:#00ff00;color:#000;border:2px solid #00ff00}
+.hc .phs-act{background:#ffdd00;color:#000;border:2px solid #ffdd00}
+.hc .phs-pend{background:#222;color:#666;border:2px solid #555}
+.phi-info{flex:1}
+.phn{font-size:.85em;font-weight:700;margin-bottom:3px}
+.phd{font-size:.72em;color:var(--text2);margin-bottom:5px}
+.hc .phd{color:#ffdd00;font-size:.95em}
+.phbar{height:5px;background:var(--bg4);border-radius:3px;overflow:hidden}
+.hc .phbar{height:12px;background:#1a1a1a;border-radius:2px;border:1px solid #444}
+.phfill{height:100%;border-radius:3px}
+.phpct{font-size:.7em;color:var(--text2);margin-top:3px;font-family:var(--mono)}
+.hc .phpct{color:#ffdd00;font-size:.95em}
+
+/* ── PROFILE AVATAR UPLOAD ── */
+.av-upload{position:relative;display:inline-block;cursor:pointer}
+.av-upload input{display:none}
+.av-overlay{position:absolute;inset:0;border-radius:50%;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;opacity:0;transition:.2s;font-size:.75em;color:#fff;font-weight:700}
+.av-upload:hover .av-overlay{opacity:1}
+
+/* ── ANALYTICS MINI CHART ── */
+.sparkline{display:flex;align-items:flex-end;gap:3px;height:48px}
+.spark-b{flex:1;border-radius:3px 3px 0 0;min-width:6px;transition:height .6s ease,opacity .2s}
+.spark-b:hover{opacity:.7}
+.hc .spark-b{border-radius:1px}
+
+/* ── EXPORT ── */
+.exp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.exp-card{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r2);padding:20px;text-align:center;cursor:pointer;transition:.2s}
+.exp-card:hover{border-color:var(--accent);background:var(--accent-bg);transform:translateY(-2px)}
+.hc .exp-card{border:2px solid #ffdd00;border-radius:4px}
+.hc .exp-card:hover{background:#ffdd00;color:#000}
+.hc .exp-card:hover .exp-lbl,.hc .exp-card:hover .exp-desc{color:#000}
+.exp-ico{font-size:2em;margin-bottom:12px}
+.exp-lbl{font-size:.9em;font-weight:700;margin-bottom:6px}
+.exp-desc{font-size:.76em;color:var(--text2)}
+.hc .exp-desc{color:#ffdd00}
+
+/* ── SCROLL ── */
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--bg4);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:var(--bg5)}
+.hc ::-webkit-scrollbar-thumb{background:#333}
+
+/* FOCUS */
+*:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.hc *:focus-visible{outline:3px solid #ffdd00;outline-offset:3px}
+.skip{position:absolute;top:-100px;left:10px;background:var(--accent);color:#fff;padding:8px 16px;border-radius:4px;font-weight:700;z-index:9999;text-decoration:none}
+.skip:focus{top:10px}
+
+/* HC TABLE OVERRIDE */
+.chart-canvas{display:block}
+.chart-table{display:none}
+.hc .chart-canvas{display:none}
+.hc .chart-table{display:block}
+
+/* sr-only */
+.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.hc .sr{position:static;width:auto;height:auto;clip:auto;white-space:normal;margin:0}
+
+@media(max-width:860px){
+  .sidebar{transform:translateX(-100%);transition:transform .3s}
+  .sidebar.mob-open{transform:translateX(0)}
+  .main{margin-left:0}
+  .widgets{grid-template-columns:1fr}
+  .frow,.frow3{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<a href="#main" class="skip">Перейти к содержимому</a>
+
+<!-- FLASH -->
+<div class="flash" id="flashEl" aria-hidden="true"></div>
+
+<!-- CRISIS -->
+<div class="crisis" id="crisisEl" role="alertdialog" aria-modal="true" aria-labelledby="ct">
+  <div class="cbox">
+    <div class="cico" aria-hidden="true">⚠</div>
+    <div class="ctitle" id="ct">ВНИМАНИЕ: ДЕФИЦИТ РЕСУРСОВ</div>
+    <div class="csub">Критический срыв по проекту обнаружен</div>
+    <div class="cinfo" id="crisisInfo">
+      📁 Проект: Разработка ERP-системы<br>
+      📅 Этап: Бэкенд-интеграция (Этап 3)<br>
+      ⚠ Отклонение от графика: +18 дней<br>
+      👥 Недостаток ресурсов: 2 разработчика<br>
+      💰 Перерасход бюджета: ₽480 000
+    </div>
+    <button class="cclose" onclick="closeCrisis()">Принято — Закрыть</button>
+  </div>
+</div>
+
+<!-- SOUND NOTIF -->
+<div class="snotif" id="snotifEl" role="alert">
+  <div class="snt">🔊 Звуковой сигнал тревоги</div>
+  <div class="snb">СРЫВ СРОКОВ: «ERP-система» Этап 3 отстаёт на 18 дней. Требуется немедленная эскалация.</div>
+</div>
+
+<!-- TOASTS -->
+<div class="tc" id="tc" aria-live="polite"></div>
+
+<!-- MODALS -->
+<!-- Добавить задачу -->
+<div class="modal-bg" id="taskModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="taskMT">
+    <div class="modal-hd">
+      <div class="modal-title" id="taskMT">➕ Добавить задачу</div>
+      <button class="modal-close" onclick="closeModal('taskModal')" aria-label="Закрыть">✕</button>
+    </div>
+    <div class="frow" style="margin-bottom:16px"><div class="form-group" style="margin:0"><label class="flbl">Название задачи *</label><input class="finput" id="tname" placeholder="Описание задачи..." required></div><div class="form-group" style="margin:0"><label class="flbl">Проект</label><select class="fsel" id="tproj"><option>ERP-система</option><option>Мобильное приложение</option><option>Аналитика данных</option></select></div></div>
+    <div class="frow" style="margin-bottom:16px"><div class="form-group" style="margin:0"><label class="flbl">Приоритет</label><select class="fsel" id="tpri"><option>Критический</option><option>Высокий</option><option selected>Средний</option><option>Низкий</option></select></div><div class="form-group" style="margin:0"><label class="flbl">Ответственный</label><select class="fsel" id="tass"><option>Петров А.В.</option><option>Сидорова М.К.</option><option>Козлов Д.С.</option><option>Новикова Е.П.</option><option>Волков И.Р.</option></select></div></div>
+    <div class="frow" style="margin-bottom:16px"><div class="form-group" style="margin:0"><label class="flbl">Дата начала</label><input class="finput" type="date" id="tstart" value="2024-05-01"></div><div class="form-group" style="margin:0"><label class="flbl">Дата окончания</label><input class="finput" type="date" id="tend" value="2024-05-31"></div></div>
+    <div class="form-group"><label class="flbl">Описание</label><textarea class="ftxt" id="tdesc" placeholder="Детали задачи..."></textarea></div>
+    <div style="display:flex;justify-content:flex-end;gap:10px"><button class="btn" onclick="closeModal('taskModal')">Отмена</button><button class="btn btn-primary" onclick="submitTask()">✓ Создать задачу</button></div>
+  </div>
+</div>
+
+<!-- Добавить риск -->
+<div class="modal-bg" id="riskModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="riskMT">
+    <div class="modal-hd">
+      <div class="modal-title" id="riskMT">⚠ Добавить риск</div>
+      <button class="modal-close" onclick="closeModal('riskModal')">✕</button>
+    </div>
+    <div class="form-group"><label class="flbl">Название риска *</label><input class="finput" id="rname" placeholder="Описание риска..."></div>
+    <div class="frow" style="margin-bottom:16px"><div class="form-group" style="margin:0"><label class="flbl">Уровень</label><select class="fsel" id="rlevel"><option>Критичный</option><option>Высокий</option><option>Средний</option><option>Низкий</option></select></div><div class="form-group" style="margin:0"><label class="flbl">Проект</label><select class="fsel" id="rproj"><option>ERP-система</option><option>Мобильное приложение</option><option>Аналитика данных</option></select></div></div>
+    <div class="frow" style="margin-bottom:16px"><div class="form-group" style="margin:0"><label class="flbl">Вероятность (1-5)</label><input class="finput" type="number" id="rprob" min="1" max="5" value="3"></div><div class="form-group" style="margin:0"><label class="flbl">Воздействие (1-5)</label><input class="finput" type="number" id="rimp" min="1" max="5" value="3"></div></div>
+    <div class="form-group"><label class="flbl">Описание и меры</label><textarea class="ftxt" id="rdesc" placeholder="Описание риска и план митигации..."></textarea></div>
+    <div style="display:flex;justify-content:flex-end;gap:10px"><button class="btn" onclick="closeModal('riskModal')">Отмена</button><button class="btn btn-primary" onclick="submitRisk()">✓ Добавить риск</button></div>
+  </div>
+</div>
+
+<!-- Участник -->
+<div class="modal-bg" id="memberModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="mmbT">
+    <div class="modal-hd">
+      <div class="modal-title" id="mmbT">👤 <span id="memberModalTitle">Участник команды</span></div>
+      <button class="modal-close" onclick="closeModal('memberModal')">✕</button>
+    </div>
+    <div id="memberModalContent"></div>
+  </div>
+</div>
+
+<!-- Профиль -->
+<div class="modal-bg" id="profileModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="profT" style="max-width:580px">
+    <div class="modal-hd">
+      <div class="modal-title" id="profT">⚙ Настройки профиля</div>
+      <button class="modal-close" onclick="closeModal('profileModal')">✕</button>
+    </div>
+    <div style="text-align:center;margin-bottom:20px">
+      <div class="av-upload" onclick="document.getElementById('avInput').click()">
+        <div class="avatar" id="profAvatar" style="width:72px;height:72px;font-size:1.4em;margin:0 auto;border:3px solid var(--border2)"></div>
+        <div class="av-overlay">📷 Изменить</div>
+        <input type="file" id="avInput" accept="image/*" onchange="changeAvatar(event)">
+      </div>
+      <div style="font-size:.74em;color:var(--text3);margin-top:6px">Нажмите для загрузки фото</div>
+    </div>
+    <div class="frow" style="margin-bottom:0">
+      <div class="form-group"><label class="flbl">Имя</label><input class="finput" id="pFirstName" placeholder="Имя"></div>
+      <div class="form-group"><label class="flbl">Фамилия</label><input class="finput" id="pLastName" placeholder="Фамилия"></div>
+    </div>
+    <div class="frow" style="margin-bottom:0">
+      <div class="form-group"><label class="flbl">Email</label><input class="finput" type="email" id="pEmail" placeholder="email@company.com"></div>
+      <div class="form-group"><label class="flbl">Телефон</label><input class="finput" id="pPhone" placeholder="+7 (___) ___-__-__"></div>
+    </div>
+    <div class="frow" style="margin-bottom:0">
+      <div class="form-group"><label class="flbl">Должность</label><input class="finput" id="pRole" placeholder="Ваша должность"></div>
+      <div class="form-group"><label class="flbl">Отдел</label><select class="fsel" id="pDept"><option>Управление проектами</option><option>Разработка</option><option>Аналитика</option><option>Дизайн</option><option>QA</option><option>DevOps</option></select></div>
+    </div>
+    <div class="form-group"><label class="flbl">О себе</label><textarea class="ftxt" id="pBio" placeholder="Краткое описание..."></textarea></div>
+    <div class="form-group">
+      <label class="flbl">Уведомления</label>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <label style="display:flex;align-items:center;gap:8px;font-size:.85em;cursor:pointer"><input type="checkbox" id="pNotifCrit" checked> Критические события</label>
+        <label style="display:flex;align-items:center;gap:8px;font-size:.85em;cursor:pointer"><input type="checkbox" id="pNotifDeadl" checked> Приближение дедлайна</label>
+        <label style="display:flex;align-items:center;gap:8px;font-size:.85em;cursor:pointer"><input type="checkbox" id="pNotifBudget"> Превышение бюджета</label>
+        <label style="display:flex;align-items:center;gap:8px;font-size:.85em;cursor:pointer"><input type="checkbox" id="pNotifTeam"> Изменения в команде</label>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="flbl">Тема интерфейса</label>
+      <select class="fsel" id="pTheme" onchange="applyProfileTheme(this.value)">
+        <option value="dark">Тёмная (по умолчанию)</option>
+        <option value="dark-blue">Тёмно-синяя</option>
+        <option value="dark-green">Тёмно-зелёная</option>
+      </select>
+    </div>
+    <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap">
+      <button class="btn btn-danger btn-sm" onclick="confirmReset()">🗑 Сбросить всё</button>
+      <div style="display:flex;gap:10px">
+        <button class="btn" onclick="closeModal('profileModal')">Отмена</button>
+        <button class="btn btn-primary" onclick="saveProfile()">💾 Сохранить профиль</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Уведомления -->
+<div class="modal-bg" id="notifModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="nmt" style="max-width:460px">
+    <div class="modal-hd">
+      <div class="modal-title" id="nmt">🔔 Уведомления</div>
+      <button class="modal-close" onclick="closeModal('notifModal')">✕</button>
+    </div>
+    <div id="notifModalList"></div>
+    <div style="margin-top:14px;display:flex;justify-content:flex-end"><button class="btn btn-sm" onclick="clearNotifs()">Очистить все</button></div>
+  </div>
+</div>
+
+<!-- Добавить участника -->
+<div class="modal-bg" id="addMemberModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="amT">
+    <div class="modal-hd">
+      <div class="modal-title" id="amT">➕ Добавить участника</div>
+      <button class="modal-close" onclick="closeModal('addMemberModal')">✕</button>
+    </div>
+    <div class="frow" style="margin-bottom:0">
+      <div class="form-group"><label class="flbl">Имя *</label><input class="finput" id="amFirst" placeholder="Имя"></div>
+      <div class="form-group"><label class="flbl">Фамилия *</label><input class="finput" id="amLast" placeholder="Фамилия"></div>
+    </div>
+    <div class="frow" style="margin-bottom:0">
+      <div class="form-group"><label class="flbl">Должность</label><input class="finput" id="amRole" placeholder="Роль в команде"></div>
+      <div class="form-group"><label class="flbl">Email</label><input class="finput" type="email" id="amEmail" placeholder="email@company.com"></div>
+    </div>
+    <div class="frow" style="margin-bottom:0">
+      <div class="form-group"><label class="flbl">Проект</label><select class="fsel" id="amProj"><option>ERP-система</option><option>Мобильное приложение</option><option>Аналитика данных</option></select></div>
+      <div class="form-group"><label class="flbl">Загрузка %</label><input class="finput" type="number" id="amLoad" min="0" max="100" value="80"></div>
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:10px"><button class="btn" onclick="closeModal('addMemberModal')">Отмена</button><button class="btn btn-primary" onclick="submitMember()">✓ Добавить</button></div>
+  </div>
+</div>
+
+<!-- APP -->
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar" role="navigation" aria-label="Главное меню">
+    <div class="logo" onclick="goTo('dashboard')" tabindex="0" role="button" aria-label="Перейти на главный дашборд">
+      <div class="logo-icon" aria-hidden="true">PM</div>
+      <div><div class="logo-text">ProjectHub</div><div class="logo-ver">v2.0 · ЛР №12</div></div>
+    </div>
+    <nav class="nav">
+      <div class="nav-sec">Обзор</div>
+      <div class="nav-item active" id="nav-dashboard" onclick="goTo('dashboard')" tabindex="0" role="button" aria-current="page"><span class="nav-icon">📊</span>Дашборд</div>
+      <div class="nav-item" id="nav-projects" onclick="goTo('projects')" tabindex="0" role="button"><span class="nav-icon">📁</span>Проекты<span class="nbadge">3</span></div>
+      <div class="nav-item" id="nav-gantt" onclick="goTo('gantt')" tabindex="0" role="button"><span class="nav-icon">📅</span>Диаграмма Ганта</div>
+      <div class="nav-sec">Контроль</div>
+      <div class="nav-item" id="nav-risks" onclick="goTo('risks')" tabindex="0" role="button"><span class="nav-icon">⚠</span>Риски<span class="nbadge" id="riskBadge">2</span></div>
+      <div class="nav-item" id="nav-team" onclick="goTo('team')" tabindex="0" role="button"><span class="nav-icon">👥</span>Команда</div>
+      <div class="nav-item" id="nav-budget" onclick="goTo('budget')" tabindex="0" role="button"><span class="nav-icon">💰</span>Бюджет</div>
+      <div class="nav-sec">Отчёты</div>
+      <div class="nav-item" id="nav-analytics" onclick="goTo('analytics')" tabindex="0" role="button"><span class="nav-icon">📈</span>Аналитика</div>
+      <div class="nav-item" id="nav-export" onclick="goTo('export')" tabindex="0" role="button"><span class="nav-icon">📤</span>Экспорт</div>
+    </nav>
+    <div class="sb-bottom">
+      <div class="user-row" onclick="openProfile()" tabindex="0" role="button" aria-label="Открыть настройки профиля">
+        <div class="avatar" id="sbAvatar" style="background:#3b82f6"></div>
+        <div><div class="uname" id="sbName">Александр И.</div><div class="urole" id="sbRole">PM-менеджер</div></div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main" id="main">
+
+    <!-- TOPBAR -->
+    <header class="topbar" role="banner">
+      <div>
+        <div class="pg-title" id="pgTitle">Дашборд управления проектами</div>
+        <div class="breadcrumb" id="pgBread">Главная / Обзор</div>
+      </div>
+      <div class="topbar-r">
+        <div class="deaf-badge" role="status" aria-label="Звук отключён">🔇 Звук откл.</div>
+        <div class="mode-sw" role="group" aria-label="Режим доступности">
+          <button class="mbtn active" onclick="setMode('standard')" aria-pressed="true">Стандартный</button>
+          <button class="mbtn" onclick="setMode('visual')" aria-pressed="false">Слабовидящим</button>
+          <button class="mbtn" onclick="setMode('hearing')" aria-pressed="false">Слабослышащим</button>
+        </div>
+        <button class="icon-btn" onclick="openNotifs()" aria-label="Уведомления"><span>🔔</span><span class="notif-dot" id="ndot"></span></button>
+        <button class="icon-btn" onclick="openProfile()" aria-label="Профиль">⚙</button>
+      </div>
+    </header>
+
+    <!-- ══ DASHBOARD ══ -->
+    <div class="page active" id="page-dashboard">
+      <div class="content">
+        <div class="alert-bar" id="mainAlert" role="alert">
+          <div class="ab-text">🔴 Критическое отклонение: «ERP-система» — Этап 3 отстаёт на 18 дней. Риск срыва контракта.</div>
+          <button class="btn btn-sm" onclick="this.closest('.alert-bar').style.display='none'" aria-label="Закрыть">✕</button>
+        </div>
+        <div class="metrics" id="mainMetrics"></div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px">
+          <button class="btn btn-danger" onclick="triggerCrisis()"><span>⚡</span> Симуляция срыва</button>
+          <button class="btn btn-primary" onclick="openModal('taskModal')"><span>➕</span> Добавить задачу</button>
+          <button class="btn" onclick="goTo('gantt')"><span>📅</span> Открыть Ганта</button>
+          <button class="btn" onclick="goTo('risks')"><span>⚠</span> Реестр рисков</button>
+        </div>
+        <div class="widgets">
+          <section class="w wfull" aria-labelledby="gh">
+            <div class="wh"><h2 class="wt" id="gh">📅 Диаграмма Ганта — ERP</h2><span class="wbadge">Q2 2024</span></div>
+            <div class="chart-canvas"><div style="overflow-x:auto"><table class="gt" id="dashGantt" aria-label="Краткая диаграмма Ганта"></table></div></div>
+            <div class="chart-table"><table class="dt" id="dashGanttTbl" aria-label="Таблица этапов проекта"></table></div>
+          </section>
+          <section class="w" aria-labelledby="rh">
+            <div class="wh"><h2 class="wt" id="rh">⚠ Топ рисков</h2><span class="wbadge" style="background:var(--red-bg);color:var(--red)">2 критических</span></div>
+            <div class="rlist" id="dashRisks"></div>
+          </section>
+          <section class="w" aria-labelledby="phh">
+            <div class="wh"><h2 class="wt" id="phh">🗓 Фазы проекта</h2><span class="wbadge">2 из 5</span></div>
+            <div class="phase-list" id="dashPhases"></div>
+          </section>
+          <section class="w" aria-labelledby="nlogh">
+            <div class="wh"><h2 class="wt" id="nlogh">📋 Журнал событий</h2></div>
+            <div class="notif-log" id="notifLog" role="log" aria-live="polite"></div>
+          </section>
+          <section class="w" aria-labelledby="budgh">
+            <div class="wh"><h2 class="wt" id="budgh">💰 Бюджет</h2></div>
+            <div class="chart-canvas" id="budgetBars"></div>
+            <div class="chart-table"><table class="dt" id="budgetTbl" aria-label="Бюджет по статьям"></table></div>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ PROJECTS ══ -->
+    <div class="page" id="page-projects">
+      <div class="content">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px">
+          <h2 style="font-size:1.05em;font-weight:800">Все проекты</h2>
+          <div style="display:flex;gap:8px">
+            <input class="finput" style="width:200px" placeholder="🔍 Поиск проекта..." id="projSearch" oninput="renderProjects()">
+            <button class="btn btn-primary" onclick="openModal('taskModal')">➕ Новая задача</button>
+          </div>
+        </div>
+        <div id="projectsList"></div>
+      </div>
+    </div>
+
+    <!-- ══ GANTT ══ -->
+    <div class="page" id="page-gantt">
+      <div class="content">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px">
+          <h2 style="font-size:1.05em;font-weight:800">📅 Диаграмма Ганта</h2>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <select class="fsel" style="width:160px" id="ganttProject" onchange="renderGanttPage()">
+              <option value="all">Все проекты</option>
+              <option value="erp">ERP-система</option>
+              <option value="mobile">Мобильное приложение</option>
+              <option value="analytics">Аналитика данных</option>
+            </select>
+            <button class="btn btn-primary" onclick="openModal('taskModal')">➕ Добавить этап</button>
+          </div>
+        </div>
+        <div class="w">
+          <div class="chart-canvas" style="overflow-x:auto"><table class="gt" id="ganttFullTable" aria-label="Полная диаграмма Ганта"></table></div>
+          <div class="chart-table"><table class="dt" id="ganttHCTable" aria-label="Данные диаграммы Ганта"></table></div>
+        </div>
+        <div style="margin-top:12px;display:flex;gap:12px;flex-wrap:wrap">
+          <span style="display:flex;align-items:center;gap:5px;font-size:.8em"><span style="width:12px;height:12px;border-radius:3px;background:var(--green);display:inline-block"></span>Завершён</span>
+          <span style="display:flex;align-items:center;gap:5px;font-size:.8em"><span style="width:12px;height:12px;border-radius:3px;background:var(--accent);display:inline-block"></span>В работе</span>
+          <span style="display:flex;align-items:center;gap:5px;font-size:.8em"><span style="width:12px;height:12px;border-radius:3px;background:var(--yellow);display:inline-block"></span>Под риском</span>
+          <span style="display:flex;align-items:center;gap:5px;font-size:.8em"><span style="width:12px;height:12px;border-radius:3px;background:var(--red);display:inline-block"></span>Заблокирован</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ RISKS ══ -->
+    <div class="page" id="page-risks">
+      <div class="content">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px">
+          <h2 style="font-size:1.05em;font-weight:800">⚠ Реестр рисков</h2>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <select class="fsel" style="width:140px" id="riskFilter" onchange="renderRisks()">
+              <option value="all">Все уровни</option>
+              <option value="Критичный">Критичные</option>
+              <option value="Высокий">Высокие</option>
+              <option value="Средний">Средние</option>
+              <option value="Низкий">Низкие</option>
+            </select>
+            <button class="btn btn-primary" onclick="openModal('riskModal')">➕ Добавить риск</button>
+          </div>
+        </div>
+        <div class="rlist" id="risksList"></div>
+      </div>
+    </div>
+
+    <!-- ══ TEAM ══ -->
+    <div class="page" id="page-team">
+      <div class="content">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px">
+          <h2 style="font-size:1.05em;font-weight:800">👥 Команда проекта</h2>
+          <div style="display:flex;gap:8px">
+            <input class="finput" style="width:180px" placeholder="🔍 Поиск..." id="teamSearch" oninput="renderTeam()">
+            <button class="btn btn-primary" onclick="openModal('addMemberModal')">➕ Добавить участника</button>
+          </div>
+        </div>
+        <div class="team-grid" id="teamGrid"></div>
+      </div>
+    </div>
+
+    <!-- ══ BUDGET ══ -->
+    <div class="page" id="page-budget">
+      <div class="content">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px">
+          <h2 style="font-size:1.05em;font-weight:800">💰 Управление бюджетом</h2>
+          <select class="fsel" style="width:160px" id="budgetProj" onchange="renderBudget()">
+            <option value="erp">ERP-система</option>
+            <option value="mobile">Мобильное приложение</option>
+            <option value="analytics">Аналитика данных</option>
+          </select>
+        </div>
+        <div class="metrics" id="budgetMetrics"></div>
+        <div class="widgets">
+          <section class="w wfull" aria-labelledby="buddetail">
+            <div class="wh"><h2 class="wt" id="buddetail">Детализация по статьям</h2></div>
+            <div class="chart-canvas" id="budgetDetail"></div>
+            <div class="chart-table"><table class="dt" id="budgetDetailTbl" aria-label="Детализация бюджета"></table></div>
+          </section>
+          <section class="w" aria-labelledby="budmon">
+            <div class="wh"><h2 class="wt" id="budmon">Помесячные расходы</h2></div>
+            <div class="sparkline" id="budSparkline" aria-label="График расходов по месяцам"></div>
+            <div style="display:flex;justify-content:space-between;font-size:.7em;color:var(--text3);margin-top:4px"><span>Янв</span><span>Фев</span><span>Мар</span><span>Апр</span><span>Май</span><span>Июн</span></div>
+          </section>
+          <section class="w" aria-labelledby="budforecast">
+            <div class="wh"><h2 class="wt" id="budforecast">Прогноз</h2></div>
+            <div id="budForecast"></div>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ ANALYTICS ══ -->
+    <div class="page" id="page-analytics">
+      <div class="content">
+        <h2 style="font-size:1.05em;font-weight:800;margin-bottom:16px">📈 Аналитика и KPI</h2>
+        <div class="metrics" id="analyticsMetrics"></div>
+        <div class="widgets">
+          <section class="w" aria-labelledby="veloch">
+            <div class="wh"><h2 class="wt" id="veloch">Velocity команды</h2></div>
+            <div class="sparkline" id="velocityChart" aria-label="График velocity по спринтам"></div>
+            <div style="display:flex;justify-content:space-between;font-size:.7em;color:var(--text3);margin-top:4px"><span>Спр1</span><span>Спр2</span><span>Спр3</span><span>Спр4</span><span>Спр5</span><span>Спр6</span></div>
+          </section>
+          <section class="w" aria-labelledby="burndownh">
+            <div class="wh"><h2 class="wt" id="burndownh">Burndown (ERP)</h2></div>
+            <div class="sparkline" id="burndownChart" aria-label="График сгорания задач"></div>
+            <div style="display:flex;justify-content:space-between;font-size:.7em;color:var(--text3);margin-top:4px"><span>Нед 1</span><span>Нед 2</span><span>Нед 3</span><span>Нед 4</span><span>Нед 5</span><span>Нед 6</span></div>
+          </section>
+          <section class="w wfull" aria-labelledby="efftable">
+            <div class="wh"><h2 class="wt" id="efftable">Эффективность по исполнителям</h2></div>
+            <div style="overflow-x:auto"><table class="dt" id="effTable" aria-label="Эффективность исполнителей"></table></div>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ EXPORT ══ -->
+    <div class="page" id="page-export">
+      <div class="content">
+        <h2 style="font-size:1.05em;font-weight:800;margin-bottom:6px">📤 Экспорт данных</h2>
+        <p style="font-size:.84em;color:var(--text2);margin-bottom:20px">Выгрузка данных в различных форматах для отчётности</p>
+        <div class="exp-grid" id="exportGrid"></div>
+        <div class="w" style="margin-top:16px">
+          <div class="wh"><h2 class="wt">Настройки экспорта</h2></div>
+          <div class="frow">
+            <div class="form-group"><label class="flbl">Период</label><select class="fsel"><option>Q2 2024</option><option>Q1 2024</option><option>Весь год 2024</option></select></div>
+            <div class="form-group"><label class="flbl">Проект</label><select class="fsel"><option>Все проекты</option><option>ERP-система</option><option>Мобильное приложение</option></select></div>
+          </div>
+          <div class="form-group">
+            <label class="flbl">Разделы для включения</label>
+            <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:6px">
+              <label style="display:flex;align-items:center;gap:6px;font-size:.85em;cursor:pointer"><input type="checkbox" checked> Метрики</label>
+              <label style="display:flex;align-items:center;gap:6px;font-size:.85em;cursor:pointer"><input type="checkbox" checked> Диаграмма Ганта</label>
+              <label style="display:flex;align-items:center;gap:6px;font-size:.85em;cursor:pointer"><input type="checkbox" checked> Реестр рисков</label>
+              <label style="display:flex;align-items:center;gap:6px;font-size:.85em;cursor:pointer"><input type="checkbox"> Команда</label>
+              <label style="display:flex;align-items:center;gap:6px;font-size:.85em;cursor:pointer"><input type="checkbox" checked> Бюджет</label>
+            </div>
+          </div>
+          <button class="btn btn-primary" onclick="doExport()">📥 Сгенерировать отчёт</button>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+/* ════════════════════════════════
+   ДАННЫЕ
+════════════════════════════════ */
+let profile = JSON.parse(localStorage.getItem('pm_profile') || 'null') || {
+  firstName:'Александр', lastName:'Иванов', email:'a.ivanov@company.ru',
+  phone:'+7 (999) 123-45-67', role:'PM-менеджер', dept:'Управление проектами',
+  bio:'Руководитель проектов с опытом 5 лет в IT-сфере.', avatar:null,
+  initials:'АИ', avatarColor:'#3b82f6',
+  notifCrit:true, notifDeadl:true, notifBudget:false, notifTeam:false, theme:'dark'
+};
+
+let ganttData = [
+  {name:'Анализ требований',owner:'Петров А.В.',status:'done',pct:100,start:'01.03',end:'20.03',project:'erp'},
+  {name:'Проектирование',owner:'Сидорова М.К.',status:'done',pct:100,start:'21.03',end:'10.04',project:'erp'},
+  {name:'Фронтенд-разработка',owner:'Козлов Д.С.',status:'active',pct:72,start:'11.04',end:'31.05',project:'erp'},
+  {name:'Бэкенд-интеграция',owner:'Новикова Е.П.',status:'blocked',pct:38,start:'15.04',end:'15.06 (+18)',project:'erp'},
+  {name:'Тестирование (QA)',owner:'Волков И.Р.',status:'risk',pct:10,start:'01.06',end:'30.06',project:'erp'},
+  {name:'Деплой и внедрение',owner:'Петров А.В.',status:'risk',pct:0,start:'01.07',end:'15.07',project:'erp'},
+  {name:'UI/UX Дизайн',owner:'Сидорова М.К.',status:'done',pct:100,start:'01.03',end:'25.03',project:'mobile'},
+  {name:'iOS разработка',owner:'Козлов Д.С.',status:'active',pct:60,start:'26.03',end:'30.06',project:'mobile'},
+  {name:'Android разработка',owner:'Волков И.Р.',status:'active',pct:55,start:'01.04',end:'15.07',project:'mobile'},
+  {name:'Сбор данных',owner:'Новикова Е.П.',status:'done',pct:100,start:'01.02',end:'28.02',project:'analytics'},
+  {name:'Построение моделей',owner:'Петров А.В.',status:'active',pct:45,start:'01.03',end:'31.05',project:'analytics'},
+];
+
+let risksData = [
+  {name:'Срыв сроков — Бэкенд',level:'Критичный',prob:5,impact:4,desc:'Этап 3 отстаёт на 18 дней из-за нехватки разработчиков',owner:'Новикова Е.П.',project:'ERP-система'},
+  {name:'Перерасход бюджета',level:'Критичный',prob:4,impact:5,desc:'Фактические расходы превышают план на ₽480 000',owner:'Петров А.В.',project:'ERP-система'},
+  {name:'Накопленный тех.долг',level:'Высокий',prob:3,impact:3,desc:'Ускоренная разработка привела к слабому покрытию тестами',owner:'Козлов Д.С.',project:'ERP-система'},
+  {name:'Текучка кадров',level:'Средний',prob:2,impact:4,desc:'2 специалиста рассматривают другие предложения',owner:'HR-отдел',project:'Все'},
+  {name:'Задержка поставщика',level:'Низкий',prob:2,impact:2,desc:'Возможна задержка лицензий стороннего ПО',owner:'Петров А.В.',project:'ERP-система'},
+];
+
+let teamData = [
+  {first:'Александр',last:'Петров',role:'Тимлид / Архитектор',email:'a.petrov@co.ru',project:'ERP-система',load:95,status:'busy',color:'#6366f1'},
+  {first:'Мария',last:'Сидорова',role:'UX/UI Дизайнер',email:'m.sidorova@co.ru',project:'ERP + Мобильное',load:70,status:'online',color:'#ec4899'},
+  {first:'Дмитрий',last:'Козлов',role:'Frontend-разработчик',email:'d.kozlov@co.ru',project:'ERP-система',load:88,status:'online',color:'#f59e0b'},
+  {first:'Елена',last:'Новикова',role:'Backend-разработчик',email:'e.novikova@co.ru',project:'ERP-система',load:100,status:'busy',color:'#ef4444'},
+  {first:'Илья',last:'Волков',role:'QA-инженер',email:'i.volkov@co.ru',project:'ERP-система',load:40,status:'online',color:'#22c55e'},
+  {first:'Анна',last:'Кириллова',role:'iOS-разработчик',email:'a.kirillova@co.ru',project:'Мобильное',load:60,status:'online',color:'#a78bfa'},
+  {first:'Сергей',last:'Морозов',role:'Android-разработчик',email:'s.morozov@co.ru',project:'Мобильное',load:55,status:'away',color:'#2dd4bf'},
+  {first:'Наталья',last:'Белова',role:'Аналитик данных',email:'n.belova@co.ru',project:'Аналитика',load:75,status:'online',color:'#f97316'},
+  {first:'Роман',last:'Соколов',role:'DevOps-инженер',email:'r.sokolov@co.ru',project:'Все',load:65,status:'online',color:'#84cc16'},
+  {first:'Ксения',last:'Попова',role:'Бизнес-аналитик',email:'k.popova@co.ru',project:'ERP-система',load:80,status:'busy',color:'#fb7185'},
+  {first:'Алексей',last:'Лебедев',role:'Scrum-мастер',email:'a.lebedev@co.ru',project:'Все',load:50,status:'online',color:'#38bdf8'},
+  {first:'Светлана',last:'Ковалёва',role:'Технический писатель',email:'s.kovaleva@co.ru',project:'ERP-система',load:45,status:'away',color:'#a3e635'},
+];
+
+let notifData = [
+  {type:'c',time:'09:41',msg:'Бэкенд-интеграция заблокирована — нет доступа к внешнему API'},
+  {type:'w',time:'09:15',msg:'Бюджет превысил 85% плана — риск перерасхода'},
+  {type:'i',time:'08:30',msg:'Фронтенд: завершён спринт №7 (3 задачи закрыты)'},
+  {type:'w',time:'вчера',msg:'QA-тестирование: начало сдвигается на 5 дней'},
+];
+
+let currentMode = 'standard';
+let currentPage = 'dashboard';
+
+const budgetByProj = {
+  erp:{plan:6200000,fact:5480000,items:[{name:'Персонал',plan:3600000,fact:3180000},{name:'Инфраструктура',plan:1370000,fact:1210000},{name:'Лицензии ПО',plan:820000,fact:740000},{name:'Прочее',plan:410000,fact:350000}],monthly:[520,610,890,1010,1150,1300]},
+  mobile:{plan:3800000,fact:2200000,items:[{name:'Персонал',plan:2200000,fact:1400000},{name:'Дизайн',plan:800000,fact:480000},{name:'Тестирование',plan:500000,fact:200000},{name:'Прочее',plan:300000,fact:120000}],monthly:[380,420,480,310,360,250]},
+  analytics:{plan:2100000,fact:980000,items:[{name:'Данные / API',plan:900000,fact:520000},{name:'Облако',plan:600000,fact:280000},{name:'ПО',plan:400000,fact:120000},{name:'Прочее',plan:200000,fact:60000}],monthly:[160,180,200,180,140,120]},
+};
+
+/* ════════════════════════════════
+   НАВИГАЦИЯ
+════════════════════════════════ */
+const pagesMeta = {
+  dashboard:{title:'Дашборд управления проектами',bread:'Главная / Обзор'},
+  projects:{title:'Проекты',bread:'Главная / Проекты'},
+  gantt:{title:'Диаграмма Ганта',bread:'Главная / Диаграмма Ганта'},
+  risks:{title:'Реестр рисков',bread:'Главная / Риски'},
+  team:{title:'Команда проекта',bread:'Главная / Команда'},
+  budget:{title:'Управление бюджетом',bread:'Главная / Бюджет'},
+  analytics:{title:'Аналитика и KPI',bread:'Главная / Аналитика'},
+  export:{title:'Экспорт данных',bread:'Главная / Экспорт'},
+};
+
+function goTo(page) {
+  currentPage = page;
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => {n.classList.remove('active');n.removeAttribute('aria-current')});
+  const ni = document.getElementById('nav-'+page);
+  if(ni){ni.classList.add('active');ni.setAttribute('aria-current','page')}
+  document.getElementById('pgTitle').textContent = pagesMeta[page].title;
+  document.getElementById('pgBread').textContent = pagesMeta[page].bread;
+  // Render
+  const renderFns = {projects:renderProjects,gantt:renderGanttPage,risks:renderRisks,team:renderTeam,budget:renderBudget,analytics:renderAnalytics,export:renderExport};
+  if(renderFns[page]) renderFns[page]();
+}
+
+/* ════════════════════════════════
+   РЕЖИМЫ
+════════════════════════════════ */
+function setMode(mode) {
+  currentMode = mode;
+  document.body.classList.remove('hc','deaf');
+  document.querySelectorAll('.mbtn').forEach((b,i)=>{
+    const m=['standard','visual','hearing'][i];
+    b.classList.toggle('active',m===mode);
+    b.setAttribute('aria-pressed',m===mode?'true':'false');
+  });
+  if(mode==='visual'){document.body.classList.add('hc');toast('Режим слабовидящих','Высокий контраст · крупный шрифт · таблицы','i')}
+  else if(mode==='hearing'){document.body.classList.add('deaf');toast('Режим слабослышащих','Звук отключён · визуальные алерты активны','w')}
+  else{toast('Стандартный режим','Все уведомления включены','i')}
+  renderAll();
+}
+
+/* ════════════════════════════════
+   КРИЗИС
+════════════════════════════════ */
+function triggerCrisis() {
+  if(currentMode==='hearing'){flashAndCrisis()}
+  else if(currentMode==='visual'){
+    tryVibrate([300,100,300,100,600]);
+    document.getElementById('crisisEl').classList.add('open');
+    logEvent('c','СРЫВ: Бэкенд-интеграция заблокирована — запущена симуляция');
+  } else {
+    playBeep();
+    const s=document.getElementById('snotifEl');
+    s.classList.add('open');setTimeout(()=>s.classList.remove('open'),5500);
+    logEvent('c','Звуковой алерт: срыв этапа 3 ERP-системы');
+  }
+}
+function flashAndCrisis(){
+  const fl=document.getElementById('flashEl');
+  fl.style.display='block'; let c=0;
+  const iv=setInterval(()=>{
+    fl.style.opacity=fl.style.opacity==='1'?'0':'1';
+    if(++c>=8){clearInterval(iv);fl.style.display='none';fl.style.opacity='1';
+      document.getElementById('crisisEl').classList.add('open');
+      logEvent('c','⚠ ВИЗУАЛЬНЫЙ АЛЕРТ: срыв проекта — показан баннер');
+    }
+  },150);
+}
+function closeCrisis(){document.getElementById('crisisEl').classList.remove('open')}
+function playBeep(){
+  try{const c=new(window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();
+    o.connect(g);g.connect(c.destination);o.type='square';
+    o.frequency.setValueAtTime(880,c.currentTime);g.gain.setValueAtTime(0.25,c.currentTime);
+    o.start();o.frequency.setValueAtTime(660,c.currentTime+.2);o.frequency.setValueAtTime(880,c.currentTime+.4);
+    g.gain.linearRampToValueAtTime(0,c.currentTime+.8);o.stop(c.currentTime+.8);
+  }catch(e){}
+}
+function tryVibrate(p){if('vibrate' in navigator)navigator.vibrate(p)}
+
+/* ════════════════════════════════
+   TOASTS
+════════════════════════════════ */
+function toast(title,body,type){
+  const tc=document.getElementById('tc'),el=document.createElement('div');
+  el.className='toast t'+type;el.setAttribute('role','alert');
+  el.innerHTML=`<div class="ttl">${title}</div><div class="tbody">${body}</div>`;
+  tc.appendChild(el);
+  setTimeout(()=>{el.style.opacity='0';el.style.transition='opacity .4s';setTimeout(()=>el.remove(),400)},4000);
+}
+
+/* ════════════════════════════════
+   ЖУРНАЛ
+════════════════════════════════ */
+function logEvent(type,msg){
+  const now=new Date(),t=now.getHours().toString().padStart(2,'0')+':'+now.getMinutes().toString().padStart(2,'0');
+  notifData.unshift({type,time:t,msg});
+  renderNotifLog();
+  document.getElementById('ndot').style.display='block';
+}
+function renderNotifLog(){
+  const el=document.getElementById('notifLog');
+  if(!el)return;
+  const cls={c:'nt-c ','w':'nt-w ','i':'nt-i '},lbl={c:'КРИТ.','w':'ПРЕДУПР.','i':'ИНФО'};
+  el.innerHTML=notifData.slice(0,8).map(n=>`
+    <div class="ni">
+      <span class="ntime">${n.time}</span>
+      <span class="ntype ${cls[n.type]||'nt-i'}">${lbl[n.type]||'ИНФО'}</span>
+      <span class="nmsg">${n.msg}</span>
+    </div>`).join('');
+}
+
+/* ════════════════════════════════
+   УВЕДОМЛЕНИЯ МОДАЛ
+════════════════════════════════ */
+function openNotifs(){
+  document.getElementById('ndot').style.display='none';
+  const cls={c:'nt-c ','w':'nt-w ','i':'nt-i '},lbl={c:'КРИТ.','w':'ПРЕДУПР.','i':'ИНФО'};
+  document.getElementById('notifModalList').innerHTML=notifData.length?notifData.map(n=>`
+    <div class="ni" style="background:var(--bg4);border-radius:6px;margin-bottom:6px;border-bottom:none">
+      <span class="ntime">${n.time}</span>
+      <span class="ntype ${cls[n.type]||'nt-i'}">${lbl[n.type]||'ИНФО'}</span>
+      <span class="nmsg">${n.msg}</span>
+    </div>`).join(''):'<p style="font-size:.85em;color:var(--text2);text-align:center;padding:20px">Нет уведомлений</p>';
+  openModal('notifModal');
+}
+function clearNotifs(){notifData=[];renderNotifLog();document.getElementById('notifModalList').innerHTML='<p style="font-size:.85em;color:var(--text2);text-align:center;padding:20px">Нет уведомлений</p>';}
+
+/* ════════════════════════════════
+   РЕНДЕР ДАШБОРД
+════════════════════════════════ */
+function renderDashboard(){
+  // МЕТРИКИ
+  const mc=document.getElementById('mainMetrics');
+  mc.innerHTML=`
+    <div class="mc" role="region" aria-label="Активных проектов: 3"><div class="mc-icon">📁</div><div class="mc-lbl">Активных проектов</div><div class="mc-val" style="color:var(--accent)">3</div><div class="mc-delta up">↑ +1 к прошлому кварталу</div></div>
+    <div class="mc" role="region" aria-label="Задач выполнено: 74%"><div class="mc-icon">✅</div><div class="mc-lbl">Задач выполнено</div><div class="mc-val" style="color:var(--green)">74%</div><div class="mc-delta up">↑ +6% за 2 недели</div></div>
+    <div class="mc" role="region" aria-label="Бюджет использован: 88%"><div class="mc-icon">💰</div><div class="mc-lbl">Бюджет исп.</div><div class="mc-val" style="color:var(--yellow)">88%</div><div class="mc-delta down">↑ Перерасход ₽480К</div></div>
+    <div class="mc" role="region" aria-label="Критических рисков: 2"><div class="mc-icon">⚠</div><div class="mc-lbl">Критич. рисков</div><div class="mc-val" style="color:var(--red)">${risksData.filter(r=>r.level==='Критичный').length}</div><div class="mc-delta down">↑ +2 за неделю</div></div>
+    <div class="mc" role="region" aria-label="Участников команды: ${teamData.length}"><div class="mc-icon">👥</div><div class="mc-lbl">В команде</div><div class="mc-val" style="color:var(--purple)">${teamData.length}</div><div class="mc-delta neutral">Без изменений</div></div>
+    <div class="mc" role="region" aria-label="Дней до дедлайна: 42"><div class="mc-icon">⏱</div><div class="mc-lbl">Дней до дедлайна</div><div class="mc-val" style="color:var(--teal)">42</div><div class="mc-delta neutral">Главный: ERP</div></div>
+  `;
+  // Ганта
+  const dg=document.getElementById('dashGantt');
+  const dgt=document.getElementById('dashGanttTbl');
+  const erpRows=ganttData.filter(r=>r.project==='erp');
+  dg.innerHTML=ganttHead()+erpRows.map(r=>ganttRow(r)).join('');
+  dgt.innerHTML=ganttHCHead()+erpRows.map(r=>ganttHCRow(r)).join('');
+  // Риски
+  const dr=document.getElementById('dashRisks');
+  dr.innerHTML=risksData.slice(0,3).map(r=>riskItem(r)).join('');
+  // Фазы
+  renderPhases();
+  // Журнал
+  renderNotifLog();
+  // Бюджет
+  renderBudgetBars();
+}
+
+function ganttHead(){
+  return `<thead><tr><th>Этап</th><th>Ответственный</th><th>Статус</th><th style="min-width:150px">Прогресс</th><th>%</th></tr></thead><tbody>`;
+}
+function ganttHCHead(){
+  return `<thead><tr><th>Этап</th><th>Ответственный</th><th>Статус</th><th>%</th><th>Сроки</th></tr></thead><tbody>`;
+}
+const statusMap={done:{cls:'sd',txt:'✓ Завершён',barCls:'bdn'},active:{cls:'sa',txt:'● В работе',barCls:'bac'},risk:{cls:'sr',txt:'⚠ Под риском',barCls:'brk'},blocked:{cls:'sb',txt:'✕ Заблокирован',barCls:'bbl'}};
+function ganttRow(r){
+  const s=statusMap[r.status]||statusMap.active;
+  return `<tr>
+    <td class="gname">${r.name}</td>
+    <td class="gown">${r.owner}</td>
+    <td><span class="gsb ${s.cls}">${s.txt}</span></td>
+    <td><div class="gtrack"><div class="gbar ${s.barCls}" style="width:${r.pct}%"></div></div></td>
+    <td class="gpct">${r.pct}%</td>
+  </tr>`;
+}
+function ganttHCRow(r){
+  const s=statusMap[r.status]||statusMap.active;
+  return `<tr><td>${r.name}</td><td>${r.owner}</td><td><span class="gsb ${s.cls}">${s.txt}</span></td><td>${r.pct}%</td><td>${r.start} – ${r.end}</td></tr>`;
+}
+
+function riskItem(r){
+  const lvlMap={Критичный:{cls:'lc',sev:'sc',txt:'КРИТИЧНЫЙ'},Высокий:{cls:'lh',sev:'sh',txt:'ВЫСОКИЙ'},Средний:{cls:'lm',sev:'sm',txt:'СРЕДНИЙ'},Низкий:{cls:'ll',sev:'sl',txt:'НИЗКИЙ'}};
+  const m=lvlMap[r.level]||lvlMap.Средний;
+  return `<div class="ri ${m.cls}" role="listitem">
+    <div><div class="rsev ${m.sev}">${m.txt}</div></div>
+    <div>
+      <div class="rname">${r.name}</div>
+      <div class="rdesc">${r.desc}</div>
+      <div class="rown">Ответственный: ${r.owner} · Проект: ${r.project}</div>
+    </div>
+  </div>`;
+}
+
+function renderPhases(){
+  const phases=[
+    {n:'Инициация и анализ',d:'01 Mar – 20 Mar',pct:100,status:'done'},
+    {n:'Проектирование',d:'21 Mar – 10 Apr',pct:100,status:'done'},
+    {n:'Разработка',d:'11 Apr – 15 Jun',pct:55,status:'active',note:'⚠ +18 дн.'},
+    {n:'Тестирование',d:'01 Jun – 30 Jun',pct:10,status:'pending'},
+    {n:'Внедрение',d:'01 Jul – 15 Jul',pct:0,status:'pending'},
+  ];
+  const el=document.getElementById('dashPhases');
+  if(!el)return;
+  const sc={done:'phs-done',active:'phs-act',pending:'phs-pend'};
+  const lbl={done:'✓',active:'●',pending:'–'};
+  const colors={done:'var(--green)',active:'var(--accent)',pending:'var(--text3)'};
+  el.innerHTML=phases.map((p,i)=>`
+    <div class="phi">
+      <div class="phstep ${sc[p.status]}" aria-label="Этап ${i+1}: ${p.n}">${lbl[p.status]}</div>
+      <div class="phi-info">
+        <div class="phn">${p.n} ${p.note?`<span style="color:var(--red);font-size:.85em">${p.note}</span>`:''}</div>
+        <div class="phd">${p.d}</div>
+        <div class="phbar"><div class="phfill" style="width:${p.pct}%;background:${colors[p.status]}"></div></div>
+        <div class="phpct">${p.pct}% завершено</div>
+      </div>
+    </div>`).join('');
+}
+
+function renderBudgetBars(){
+  const el=document.getElementById('budgetBars');
+  if(!el)return;
+  const d=budgetByProj.erp;
+  el.innerHTML=d.items.map(it=>{
+    const pct=Math.round(it.fact/it.plan*100);
+    const col=pct>90?'var(--red)':pct>75?'var(--yellow)':'var(--accent)';
+    return `<div class="cbar-row">
+      <div class="cbar-lbl">${it.name}</div>
+      <div class="cbar-track"><div class="cbar-fill" style="width:${pct}%;background:${col}"></div></div>
+      <div class="cbar-val">${(it.fact/1000).toFixed(0)}К / ${(it.plan/1000).toFixed(0)}К</div>
+    </div>`;
+  }).join('');
+  // HC table
+  const tbl=document.getElementById('budgetTbl');
+  if(tbl)tbl.innerHTML=`<thead><tr><th>Статья</th><th>План (₽)</th><th>Факт (₽)</th><th>Исп. %</th></tr></thead><tbody>`+d.items.map(it=>{
+    const pct=Math.round(it.fact/it.plan*100);
+    return `<tr><td>${it.name}</td><td>${it.plan.toLocaleString()}</td><td>${it.fact.toLocaleString()}</td><td>${pct}%</td></tr>`;
+  }).join('')+'</tbody>';
+}
+
+/* ════════════════════════════════
+   ПРОЕКТЫ
+════════════════════════════════ */
+const projects=[
+  {name:'ERP-система',desc:'Комплексная система управления ресурсами предприятия',status:'active',progress:55,budget:'₽6.2М',spent:'₽5.48М',team:8,deadline:'15.07.2024',risk:'Высокий'},
+  {name:'Мобильное приложение',desc:'Кроссплатформенное мобильное приложение iOS/Android',status:'active',progress:60,budget:'₽3.8М',spent:'₽2.2М',team:4,deadline:'01.09.2024',risk:'Средний'},
+  {name:'Аналитика данных',desc:'Система аналитики и визуализации бизнес-данных',status:'active',progress:45,budget:'₽2.1М',spent:'₽0.98М',team:3,deadline:'30.10.2024',risk:'Низкий'},
+];
+function renderProjects(){
+  const q=(document.getElementById('projSearch')||{}).value||'';
+  const filtered=projects.filter(p=>p.name.toLowerCase().includes(q.toLowerCase())||p.desc.toLowerCase().includes(q.toLowerCase()));
+  const sc={active:'sa',done:'sd',risk:'sr'};
+  const sl={active:'В работе',done:'Завершён',risk:'Под риском'};
+  const rc={Высокий:'down',Средний:'neutral',Низкий:'up'};
+  document.getElementById('projectsList').innerHTML=filtered.length?filtered.map(p=>`
+    <div class="w" style="margin-bottom:12px;cursor:pointer" onclick="toast('${p.name}','Открытие проекта...','i')">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap">
+        <div style="flex:1">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
+            <div style="font-size:.95em;font-weight:800">${p.name}</div>
+            <span class="gsb ${sc[p.status]}">${sl[p.status]}</span>
+          </div>
+          <div style="font-size:.82em;color:var(--text2);margin-bottom:12px">${p.desc}</div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:10px;font-size:.78em">
+            <div><div style="color:var(--text3)">Бюджет</div><div style="font-weight:700">${p.budget}</div></div>
+            <div><div style="color:var(--text3)">Потрачено</div><div style="font-weight:700">${p.spent}</div></div>
+            <div><div style="color:var(--text3)">Команда</div><div style="font-weight:700">${p.team} чел.</div></div>
+            <div><div style="color:var(--text3)">Дедлайн</div><div style="font-weight:700">${p.deadline}</div></div>
+            <div><div style="color:var(--text3)">Риск</div><div class="mc-delta ${rc[p.risk]}">${p.risk}</div></div>
+          </div>
+        </div>
+        <div style="text-align:center;min-width:80px">
+          <div style="font-size:1.6em;font-weight:800;font-family:var(--mono);color:var(--accent)">${p.progress}%</div>
+          <div style="font-size:.7em;color:var(--text3)">выполнено</div>
+        </div>
+      </div>
+      <div style="margin-top:12px">
+        <div style="height:6px;background:var(--bg4);border-radius:3px;overflow:hidden">
+          <div style="height:100%;width:${p.progress}%;background:var(--accent);border-radius:3px;transition:width 1s"></div>
+        </div>
+      </div>
+      <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-sm" onclick="event.stopPropagation();goTo('gantt')">📅 Ганта</button>
+        <button class="btn btn-sm" onclick="event.stopPropagation();goTo('risks')">⚠ Риски</button>
+        <button class="btn btn-sm btn-primary" onclick="event.stopPropagation();openModal('taskModal')">➕ Задача</button>
+      </div>
+    </div>`).join(''):'<p style="color:var(--text2);font-size:.9em;padding:20px;text-align:center">Проекты не найдены</p>';
+}
+
+/* ════════════════════════════════
+   ГАНТА — СТРАНИЦА
+════════════════════════════════ */
+function renderGanttPage(){
+  const proj=(document.getElementById('ganttProject')||{}).value||'all';
+  const rows=proj==='all'?ganttData:ganttData.filter(r=>r.project===proj);
+  const t=document.getElementById('ganttFullTable');
+  const th=document.getElementById('ganttHCTable');
+  if(t)t.innerHTML=ganttHead()+rows.map(r=>ganttRow(r)).join('')+'</tbody>';
+  if(th)th.innerHTML=ganttHCHead()+rows.map(r=>ganttHCRow(r)).join('')+'</tbody>';
+}
+
+/* ════════════════════════════════
+   РИСКИ
+════════════════════════════════ */
+function renderRisks(){
+  const flt=(document.getElementById('riskFilter')||{}).value||'all';
+  const filtered=flt==='all'?risksData:risksData.filter(r=>r.level===flt);
+  document.getElementById('riskBadge').textContent=risksData.filter(r=>r.level==='Критичный').length;
+  document.getElementById('risksList').innerHTML=filtered.length?filtered.map((r,i)=>`
+    <div style="margin-bottom:8px">
+      ${riskItem(r)}
+      <div style="margin-top:4px;display:flex;gap:8px;padding:0 14px 10px">
+        <button class="btn btn-sm" onclick="deleteRisk(${i})">🗑 Удалить</button>
+        <button class="btn btn-sm" onclick="toast('Риск ${r.name}','Статус изменён на: В работе','i')">✎ Изменить статус</button>
+      </div>
+    </div>`).join(''):'<p style="color:var(--text2);padding:20px;text-align:center;font-size:.9em">Рисков не найдено</p>';
+}
+function deleteRisk(i){
+  risksData.splice(i,1);
+  renderRisks();
+  toast('Риск удалён','Запись удалена из реестра','w');
+  logEvent('w','Риск удалён из реестра');
+}
+
+/* ════════════════════════════════
+   КОМАНДА
+════════════════════════════════ */
+function renderTeam(){
+  const q=(document.getElementById('teamSearch')||{}).value||'';
+  const filtered=teamData.filter(m=>(m.first+' '+m.last).toLowerCase().includes(q.toLowerCase())||m.role.toLowerCase().includes(q.toLowerCase()));
+  const stMap={online:{cls:'ts-online',txt:'● Онлайн'},busy:{cls:'ts-busy',txt:'● Занят'},away:{cls:'ts-away',txt:'◌ Недоступен'}};
+  document.getElementById('teamGrid').innerHTML=filtered.map((m,i)=>{
+    const st=stMap[m.status]||stMap.away;
+    const lc=m.load>85?'var(--red)':m.load>70?'var(--yellow)':'var(--accent)';
+    return `<div class="tcard" onclick="openMember(${i})" tabindex="0" role="button" aria-label="${m.first} ${m.last}, ${m.role}">
+      <div class="tav" style="background:${m.color}">${m.first[0]}${m.last[0]}</div>
+      <div class="tname">${m.first} ${m.last}</div>
+      <div class="trole">${m.role}</div>
+      <span class="tstatus ${st.cls}">${st.txt}</span>
+      <div class="tload">
+        <div class="tload-lbl"><span>Загрузка</span><span style="font-family:var(--mono)">${m.load}%</span></div>
+        <div class="tbar"><div class="tfill" style="width:${m.load}%;background:${lc}"></div></div>
+      </div>
+      <div style="margin-top:8px;font-size:.7em;color:var(--text3)">${m.project}</div>
+    </div>`;
+  }).join('');
+}
+function openMember(i){
+  const m=teamData[i];
+  document.getElementById('memberModalTitle').textContent=m.first+' '+m.last;
+  const st={online:'● Онлайн',busy:'● Занят',away:'◌ Недоступен'};
+  document.getElementById('memberModalContent').innerHTML=`
+    <div style="text-align:center;margin-bottom:18px">
+      <div class="tav" style="background:${m.color};width:64px;height:64px;font-size:1.3em;margin:0 auto 10px">${m.first[0]}${m.last[0]}</div>
+      <div style="font-size:1em;font-weight:800">${m.first} ${m.last}</div>
+      <div style="font-size:.82em;color:var(--text2)">${m.role}</div>
+    </div>
+    <table class="dt">
+      <tr><td style="font-weight:600">Email</td><td>${m.email}</td></tr>
+      <tr><td style="font-weight:600">Проект</td><td>${m.project}</td></tr>
+      <tr><td style="font-weight:600">Загрузка</td><td><span style="font-family:var(--mono)">${m.load}%</span></td></tr>
+      <tr><td style="font-weight:600">Статус</td><td>${st[m.status]}</td></tr>
+    </table>
+    <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn btn-sm btn-primary" onclick="toast('${m.first} ${m.last}','Сообщение отправлено!','i')">✉ Написать</button>
+      <button class="btn btn-sm" onclick="removeMember(${i});closeModal('memberModal')">🗑 Убрать из команды</button>
+    </div>`;
+  openModal('memberModal');
+}
+function removeMember(i){
+  const name=teamData[i].first+' '+teamData[i].last;
+  teamData.splice(i,1);
+  renderTeam();
+  toast('Участник удалён',name+' убран из команды','w');
+  logEvent('w','Участник удалён: '+name);
+}
+
+/* ════════════════════════════════
+   БЮДЖЕТ
+════════════════════════════════ */
+function renderBudget(){
+  const proj=(document.getElementById('budgetProj')||{}).value||'erp';
+  const d=budgetByProj[proj];
+  const pct=Math.round(d.fact/d.plan*100);
+  const remain=d.plan-d.fact;
+  document.getElementById('budgetMetrics').innerHTML=`
+    <div class="mc"><div class="mc-icon">📋</div><div class="mc-lbl">Плановый бюджет</div><div class="mc-val" style="color:var(--accent)">${(d.plan/1e6).toFixed(1)}М ₽</div></div>
+    <div class="mc"><div class="mc-icon">💸</div><div class="mc-lbl">Потрачено</div><div class="mc-val" style="color:var(--yellow)">${(d.fact/1e6).toFixed(2)}М ₽</div><div class="mc-delta down">↑ ${pct}% от плана</div></div>
+    <div class="mc"><div class="mc-icon">💰</div><div class="mc-lbl">Остаток</div><div class="mc-val" style="color:${remain>0?'var(--green)':'var(--red)'}">${(Math.abs(remain)/1000).toFixed(0)}К ₽</div><div class="mc-delta ${remain>0?'up':'down'}">${remain>0?'В норме':'Перерасход'}</div></div>
+    <div class="mc"><div class="mc-icon">📊</div><div class="mc-lbl">Исполнение</div><div class="mc-val" style="color:${pct>90?'var(--red)':pct>75?'var(--yellow)':'var(--green)'}">${pct}%</div></div>
+  `;
+  const det=document.getElementById('budgetDetail');
+  if(det)det.innerHTML=d.items.map(it=>{
+    const p=Math.round(it.fact/it.plan*100);
+    const c=p>90?'var(--red)':p>75?'var(--yellow)':'var(--accent)';
+    return `<div class="cbar-row">
+      <div class="cbar-lbl">${it.name}</div>
+      <div class="cbar-track"><div class="cbar-fill" style="width:${p}%;background:${c}"></div></div>
+      <div class="cbar-val">${(it.fact/1000).toFixed(0)}К / ${(it.plan/1000).toFixed(0)}К</div>
+    </div>`;
+  }).join('');
+  const dtbl=document.getElementById('budgetDetailTbl');
+  if(dtbl)dtbl.innerHTML=`<thead><tr><th>Статья</th><th>План (₽)</th><th>Факт (₽)</th><th>Исп. %</th><th>Отклонение</th></tr></thead><tbody>`+d.items.map(it=>{
+    const p=Math.round(it.fact/it.plan*100);
+    const dev=it.fact-it.plan;
+    return `<tr><td>${it.name}</td><td>${it.plan.toLocaleString()}</td><td>${it.fact.toLocaleString()}</td><td>${p}%</td><td style="color:${dev>0?'var(--red)':'var(--green)'}">${dev>0?'+':''}${dev.toLocaleString()}</td></tr>`;
+  }).join('')+'</tbody>';
+  // Sparkline
+  const sp=document.getElementById('budSparkline');
+  if(sp){const max=Math.max(...d.monthly);sp.innerHTML=d.monthly.map((v,i)=>`<div class="spark-b" title="Месяц ${i+1}: ₽${v}К" style="height:${Math.round(v/max*100)}%;background:var(--accent);opacity:${.5+.5*v/max}"></div>`).join('')}
+  // Forecast
+  const fc=document.getElementById('budForecast');
+  if(fc){
+    const avg=d.monthly.reduce((a,b)=>a+b,0)/d.monthly.length;
+    const proj3=avg*3;
+    fc.innerHTML=`
+      <div style="margin-bottom:12px">
+        <div style="font-size:.78em;color:var(--text2);margin-bottom:4px">Средние расходы в месяц</div>
+        <div style="font-size:1.3em;font-weight:800;font-family:var(--mono)">₽${Math.round(avg)}К</div>
+      </div>
+      <div style="margin-bottom:12px">
+        <div style="font-size:.78em;color:var(--text2);margin-bottom:4px">Прогноз на 3 месяца</div>
+        <div style="font-size:1.3em;font-weight:800;font-family:var(--mono);color:var(--yellow)">₽${Math.round(proj3)}К</div>
+      </div>
+      <div style="font-size:.78em;color:var(--text2)">При текущем темпе бюджет ${remain>proj3?'<span style="color:var(--green)">в норме</span>':'<span style="color:var(--red)">будет превышен</span>'}</div>
+    `;
+  }
+}
+
+/* ════════════════════════════════
+   АНАЛИТИКА
+════════════════════════════════ */
+function renderAnalytics(){
+  document.getElementById('analyticsMetrics').innerHTML=`
+    <div class="mc"><div class="mc-icon">⚡</div><div class="mc-lbl">Velocity (ср.)</div><div class="mc-val" style="color:var(--accent)">23</div><div class="mc-delta up">↑ +4 к пред. спринту</div></div>
+    <div class="mc"><div class="mc-icon">🎯</div><div class="mc-lbl">% выполнения план</div><div class="mc-val" style="color:var(--green)">74%</div><div class="mc-delta up">Цель: 80%</div></div>
+    <div class="mc"><div class="mc-icon">🐛</div><div class="mc-lbl">Дефектов / спринт</div><div class="mc-val" style="color:var(--red)">12</div><div class="mc-delta down">↑ +3 к норме</div></div>
+    <div class="mc"><div class="mc-icon">🔄</div><div class="mc-lbl">Цикл задачи (дни)</div><div class="mc-val" style="color:var(--yellow)">4.2</div><div class="mc-delta neutral">Норма: 3 дня</div></div>
+  `;
+  // Velocity
+  const vel=[18,21,19,24,22,23];
+  const vc=document.getElementById('velocityChart');
+  if(vc){const mx=Math.max(...vel);vc.innerHTML=vel.map((v,i)=>`<div class="spark-b" title="Спринт ${i+1}: ${v} SP" style="height:${Math.round(v/mx*100)}%;background:var(--accent)"></div>`).join('')}
+  // Burndown
+  const bd=[120,98,85,72,58,44];
+  const bc=document.getElementById('burndownChart');
+  if(bc){const mx=Math.max(...bd);bc.innerHTML=bd.map((v,i)=>`<div class="spark-b" title="Нед ${i+1}: ${v} задач" style="height:${Math.round(v/mx*100)}%;background:var(--purple)"></div>`).join('')}
+  // Eff table
+  const et=document.getElementById('effTable');
+  if(et){
+    const data=[
+      {name:'Козлов Д.С.',tasks:24,done:22,velocity:28,rating:'Отлично'},
+      {name:'Новикова Е.П.',tasks:18,done:10,velocity:15,rating:'Задержка'},
+      {name:'Волков И.Р.',tasks:30,done:28,velocity:22,rating:'Хорошо'},
+      {name:'Сидорова М.К.',tasks:15,done:15,velocity:20,rating:'Отлично'},
+      {name:'Петров А.В.',tasks:12,done:11,velocity:18,rating:'Хорошо'},
+    ];
+    et.innerHTML=`<thead><tr><th>Исполнитель</th><th>Задач всего</th><th>Выполнено</th><th>Velocity</th><th>Оценка</th></tr></thead><tbody>`+data.map(d=>{
+      const rc={Отлично:'var(--green)',Хорошо:'var(--accent2)',Задержка:'var(--red)'};
+      return `<tr><td>${d.name}</td><td>${d.tasks}</td><td>${d.done}</td><td>${d.velocity} SP</td><td><span style="color:${rc[d.rating]||'var(--text)'};font-weight:700">${d.rating}</span></td></tr>`;
+    }).join('')+'</tbody>';
+  }
+}
+
+/* ════════════════════════════════
+   ЭКСПОРТ
+════════════════════════════════ */
+function renderExport(){
+  const formats=[
+    {ico:'📊',name:'Excel (.xlsx)',desc:'Все данные в таблицах'},
+    {ico:'📄',name:'PDF Отчёт',desc:'Готовый отчёт для руководства'},
+    {ico:'📅',name:'Ганта (PNG)',desc:'Изображение диаграммы'},
+    {ico:'⚠',name:'Реестр рисков',desc:'CSV формат'},
+    {ico:'📈',name:'Аналитика',desc:'Дашборд в PNG'},
+    {ico:'💰',name:'Бюджет',desc:'Финансовый отчёт PDF'},
+  ];
+  document.getElementById('exportGrid').innerHTML=formats.map(f=>`
+    <div class="exp-card" onclick="doExportFormat('${f.name}')" tabindex="0" role="button" aria-label="Экспорт: ${f.name}">
+      <div class="exp-ico">${f.ico}</div>
+      <div class="exp-lbl">${f.name}</div>
+      <div class="exp-desc">${f.desc}</div>
+    </div>`).join('');
+}
+function doExportFormat(name){toast('Экспорт: '+name,'Файл подготавливается...','i');setTimeout(()=>toast('Готово!','Файл сохранён в папку Загрузки','i'),2000)}
+function doExport(){toast('Генерация отчёта','Собираем данные...','i');setTimeout(()=>toast('Отчёт готов','Включено 5 разделов · Q2 2024','i'),2200)}
+
+/* ════════════════════════════════
+   ПРОФИЛЬ
+════════════════════════════════ */
+function openProfile(){
+  document.getElementById('pFirstName').value=profile.firstName;
+  document.getElementById('pLastName').value=profile.lastName;
+  document.getElementById('pEmail').value=profile.email;
+  document.getElementById('pPhone').value=profile.phone;
+  document.getElementById('pRole').value=profile.role;
+  document.getElementById('pDept').value=profile.dept;
+  document.getElementById('pBio').value=profile.bio;
+  document.getElementById('pNotifCrit').checked=profile.notifCrit;
+  document.getElementById('pNotifDeadl').checked=profile.notifDeadl;
+  document.getElementById('pNotifBudget').checked=profile.notifBudget;
+  document.getElementById('pNotifTeam').checked=profile.notifTeam;
+  document.getElementById('pTheme').value=profile.theme||'dark';
+  const av=document.getElementById('profAvatar');
+  if(profile.avatar){av.style.backgroundImage=`url(${profile.avatar})`;av.style.backgroundSize='cover';av.textContent=''}
+  else{av.style.backgroundImage='';av.style.background=profile.avatarColor||'#3b82f6';av.textContent=profile.initials}
+  openModal('profileModal');
+}
+function saveProfile(){
+  profile.firstName=document.getElementById('pFirstName').value||profile.firstName;
+  profile.lastName=document.getElementById('pLastName').value||profile.lastName;
+  profile.email=document.getElementById('pEmail').value;
+  profile.phone=document.getElementById('pPhone').value;
+  profile.role=document.getElementById('pRole').value;
+  profile.dept=document.getElementById('pDept').value;
+  profile.bio=document.getElementById('pBio').value;
+  profile.notifCrit=document.getElementById('pNotifCrit').checked;
+  profile.notifDeadl=document.getElementById('pNotifDeadl').checked;
+  profile.notifBudget=document.getElementById('pNotifBudget').checked;
+  profile.notifTeam=document.getElementById('pNotifTeam').checked;
+  profile.initials=(profile.firstName[0]||'')+(profile.lastName[0]||'');
+  profile.theme=document.getElementById('pTheme').value;
+  localStorage.setItem('pm_profile',JSON.stringify(profile));
+  updateProfileUI();
+  closeModal('profileModal');
+  toast('Профиль сохранён','Данные обновлены','i');
+  logEvent('i','Профиль обновлён: '+profile.firstName+' '+profile.lastName);
+}
+function updateProfileUI(){
+  const av=document.getElementById('sbAvatar');
+  if(profile.avatar){av.style.backgroundImage=`url(${profile.avatar})`;av.style.backgroundSize='cover';av.textContent=''}
+  else{av.style.backgroundImage='';av.style.background=profile.avatarColor||'#3b82f6';av.textContent=profile.initials}
+  document.getElementById('sbName').textContent=profile.firstName+' '+profile.lastName;
+  document.getElementById('sbRole').textContent=profile.role;
+}
+function changeAvatar(e){
+  const f=e.target.files[0];if(!f)return;
+  const reader=new FileReader();
+  reader.onload=ev=>{
+    profile.avatar=ev.target.result;
+    const av=document.getElementById('profAvatar');
+    av.style.backgroundImage=`url(${ev.target.result})`;
+    av.style.backgroundSize='cover';av.textContent='';
+    toast('Фото обновлено','Аватар изменён','i');
+  };reader.readAsDataURL(f);
+}
+function applyProfileTheme(t){
+  const themes={dark:{},  'dark-blue':{accent:'#6366f1'},'dark-green':{accent:'#22c55e'}};
+  if(themes[t]&&themes[t].accent){document.documentElement.style.setProperty('--accent',themes[t].accent)}
+  else{document.documentElement.style.removeProperty('--accent')}
+}
+function confirmReset(){
+  if(confirm('Сбросить все данные профиля?')){
+    localStorage.removeItem('pm_profile');
+    location.reload();
+  }
+}
+
+/* ════════════════════════════════
+   МОДАЛЫ
+════════════════════════════════ */
+function openModal(id){document.getElementById(id).classList.add('open')}
+function closeModal(id){document.getElementById(id).classList.remove('open')}
+document.querySelectorAll('.modal-bg').forEach(m=>{
+  m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('open')});
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){
+    document.querySelectorAll('.modal-bg.open').forEach(m=>m.classList.remove('open'));
+    closeCrisis();
+  }
+});
+
+/* ════════════════════════════════
+   SUBMIT FORMS
+════════════════════════════════ */
+function submitTask(){
+  const name=document.getElementById('tname').value.trim();
+  if(!name){toast('Ошибка','Введите название задачи','e');return}
+  const proj=document.getElementById('tproj').value;
+  const ass=document.getElementById('tass').value;
+  ganttData.push({name,owner:ass,status:'active',pct:0,start:'01.05',end:'31.05',project:proj.toLowerCase().replace(/[^a-z]/g,'').substring(0,6)||'erp'});
+  closeModal('taskModal');
+  document.getElementById('tname').value='';
+  toast('Задача создана',`"${name}" добавлена в ${proj}`,'i');
+  logEvent('i','Новая задача: '+name+' ('+proj+')');
+  renderAll();
+}
+function submitRisk(){
+  const name=document.getElementById('rname').value.trim();
+  if(!name){toast('Ошибка','Введите название риска','e');return}
+  const level=document.getElementById('rlevel').value;
+  const desc=document.getElementById('rdesc').value||'Описание не указано';
+  const proj=document.getElementById('rproj').value;
+  risksData.unshift({name,level,prob:+document.getElementById('rprob').value,impact:+document.getElementById('rimp').value,desc,owner:'Не назначен',project:proj});
+  closeModal('riskModal');
+  document.getElementById('rname').value='';document.getElementById('rdesc').value='';
+  toast('Риск добавлен',`"${name}" добавлен в реестр`,'w');
+  logEvent('w','Новый риск: '+name+' ('+level+')');
+  renderRisks();
+}
+function submitMember(){
+  const first=document.getElementById('amFirst').value.trim();
+  const last=document.getElementById('amLast').value.trim();
+  if(!first||!last){toast('Ошибка','Введите имя и фамилию','e');return}
+  const colors=['#6366f1','#ec4899','#f59e0b','#22c55e','#ef4444','#a78bfa','#2dd4bf','#f97316'];
+  teamData.push({first,last,role:document.getElementById('amRole').value||'Участник',email:document.getElementById('amEmail').value,project:document.getElementById('amProj').value,load:+document.getElementById('amLoad').value||80,status:'online',color:colors[Math.floor(Math.random()*colors.length)]});
+  closeModal('addMemberModal');
+  document.getElementById('amFirst').value='';document.getElementById('amLast').value='';
+  document.getElementById('amRole').value='';document.getElementById('amEmail').value='';
+  toast('Участник добавлен',first+' '+last+' добавлен в команду','i');
+  logEvent('i','Новый участник: '+first+' '+last);
+  renderTeam();
+}
+
+/* ════════════════════════════════
+   КЛАВИАТУРА
+════════════════════════════════ */
+document.querySelectorAll('.nav-item').forEach(el=>{
+  el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();el.click()}});
+});
+document.querySelectorAll('.tcard,.exp-card').forEach(el=>{
+  el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();el.click()}});
+});
+
+/* ════════════════════════════════
+   РЕНДЕР ВСЕ
+════════════════════════════════ */
+function renderAll(){
+  if(currentPage==='dashboard')renderDashboard();
+  else if(currentPage==='projects')renderProjects();
+  else if(currentPage==='gantt')renderGanttPage();
+  else if(currentPage==='risks')renderRisks();
+  else if(currentPage==='team')renderTeam();
+  else if(currentPage==='budget')renderBudget();
+  else if(currentPage==='analytics')renderAnalytics();
+  else if(currentPage==='export')renderExport();
+}
+
+/* ════════════════════════════════
+   ИНИТ
+════════════════════════════════ */
+updateProfileUI();
+renderDashboard();
+setTimeout(()=>{toast('Добро пожаловать',profile.firstName+'! Обнаружено 2 критических риска','w')},600);
+</script>
+</body>
+</html>
